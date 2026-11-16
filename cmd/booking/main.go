@@ -5,7 +5,13 @@ import (
 	"log"
 	"net/http"
 
+	handler "minggat-dulu-backend/internal/booking/handler"
+	repository "minggat-dulu-backend/internal/booking/repository"
+	service "minggat-dulu-backend/internal/booking/service"
 	customMiddleware "minggat-dulu-backend/internal/pkg/middleware"
+
+	conf "minggat-dulu-backend/internal/pkg/config"
+	database "minggat-dulu-backend/internal/pkg/database"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -14,7 +20,14 @@ import (
 func main() {
 	fmt.Println("Booking Service starting on :8083...")
 
-	// bookingHandler := handler.NewBookingHandler()
+	config := conf.GetConfig()
+
+	dbClient := database.GetMongoClient(config.MongoURI)
+	redisClient := database.GetRedisClient(config.RedisUri)
+
+	bookingRepository := repository.NewBookingRepository(dbClient, config, redisClient)
+	bookingService := service.NewBookingService(bookingRepository)
+	bookingHandler := handler.NewBookingHandler(bookingService)
 
 	r := chi.NewRouter()
 
@@ -31,8 +44,12 @@ func main() {
 			r.Use(customMiddleware.AuthMiddleware)
 			r.Use(customMiddleware.ApiMiddleware)
 
-			r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-				// bookingHandler.getUserBookings(w, r)
+			r.Post("/", func(w http.ResponseWriter, r *http.Request) {
+				bookingHandler.GetBookingsByUserId(w, r)
+			})
+
+			r.Post("/create", func(w http.ResponseWriter, r *http.Request) {
+				bookingHandler.CreateBookingsByUserId(w, r)
 			})
 		})
 	})
