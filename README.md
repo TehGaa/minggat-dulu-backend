@@ -6,6 +6,7 @@ This is the backend repository for the Minggat Dulu application, built with Go. 
 
 - **User Service:** Handles user authentication and management.
 - **Booking Service:** Handles the booking flow.
+- **Catalog Service:** Handles flight catalog listings, search, routes, and seat-hold inventory.
 
 ## Project Structure
 
@@ -14,6 +15,8 @@ minggat-dulu-backend/
 ├── api/                          # OpenAPI/Swagger specs, Protocol Buffers, JSON schema files
 ├── cmd/                          # Main applications for this project
 │   ├── booking/                  # Entry point for the Booking Service
+│   │   └── main.go
+│   ├── catalog/                  # Entry point for the Catalog Service (Flights)
 │   │   └── main.go
 │   └── user/                     # Entry point for the User Service
 │       └── main.go
@@ -28,6 +31,15 @@ minggat-dulu-backend/
 │   │   │   └── booking_repository.go
 │   │   └── service/              # Business logic layer
 │   │       └── booking_service.go
+│   ├── catalog/                  # Core logic for the Flight Catalog Service
+│   │   ├── handler/              # HTTP handlers
+│   │   │   └── flight_handler.go
+│   │   ├── model/                # Flight, fare, search & seat-hold models
+│   │   │   └── flight_model.go
+│   │   ├── repository/           # MongoDB & Redis access layer
+│   │   │   └── flight_repository.go
+│   │   └── service/              # Business logic & seat-hold orchestration
+│   │       └── flight_service.go
 │   ├── pkg/                      # Internal packages shared across microservices
 │   │   ├── config/               # Shared environment & OAuth configuration loader
 │   │   │   └── config.go
@@ -74,3 +86,9 @@ go run cmd/user/main.go
 go run cmd/booking/main.go
 ```
 *(The booking service runs on `:8083` with API routes under `/api/v1`)*
+
+**Start the Catalog Service (Flights):**
+```powershell
+go run cmd/catalog/main.go
+```
+*(The catalog service runs on `:8084` with API routes under `/api/v1/flights`)*
