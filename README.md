@@ -26,7 +26,8 @@ minggat-dulu-backend/
 │   ├── booking/                  # Core logic for the Booking Service
 │   │   ├── handler/              # HTTP handlers
 │   │   │   └── booking_handler.go
-│   │   ├── model/                # Domain models/entities
+│   │   ├── model/                # Generic booking & traveler models
+│   │   │   └── booking_model.go
 │   │   ├── repository/           # Database access layer
 │   │   │   └── booking_repository.go
 │   │   └── service/              # Business logic layer
@@ -85,7 +86,7 @@ go run cmd/user/main.go
 ```powershell
 go run cmd/booking/main.go
 ```
-*(The booking service runs on `:8083` with API routes under `/api/v1`)*
+*(The booking service runs on `:8083` with API routes under `/api/v1/bookings`)*
 
 **Start the Catalog Service (Flights):**
 ```powershell

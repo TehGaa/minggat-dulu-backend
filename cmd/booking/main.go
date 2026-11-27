@@ -1,59 +1,76 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"time"
 
-	handler "minggat-dulu-backend/internal/booking/handler"
-	repository "minggat-dulu-backend/internal/booking/repository"
-	service "minggat-dulu-backend/internal/booking/service"
+	"minggat-dulu-backend/internal/booking/handler"
+	"minggat-dulu-backend/internal/booking/repository"
+	"minggat-dulu-backend/internal/booking/service"
+	"minggat-dulu-backend/internal/pkg/config"
+	"minggat-dulu-backend/internal/pkg/database"
 	customMiddleware "minggat-dulu-backend/internal/pkg/middleware"
-
-	conf "minggat-dulu-backend/internal/pkg/config"
-	database "minggat-dulu-backend/internal/pkg/database"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 func main() {
-	fmt.Println("Booking Service starting on :8083...")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8083"
+	}
 
-	config := conf.GetConfig()
+	fmt.Printf("Booking Service starting on :%s...\n", port)
 
-	dbClient := database.GetMongoClient(config.MongoURI)
-	redisClient := database.GetRedisClient(config.RedisUri)
+	conf := config.GetConfig()
 
-	bookingRepository := repository.NewBookingRepository(dbClient, config, redisClient)
+	dbClient := database.GetMongoClient(conf.MongoURI)
+	redisClient := database.GetRedisClient(conf.RedisUri)
+
+	defer func() {
+		if err := dbClient.Disconnect(context.Background()); err != nil {
+			log.Printf("Error disconnecting from MongoDB: %v", err)
+		}
+	}()
+
+	bookingRepository := repository.NewBookingRepository(dbClient, conf, redisClient)
+	indexCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	if err := bookingRepository.EnsureIndexes(indexCtx); err != nil {
+		log.Printf("Warning: failed to ensure booking indexes: %v", err)
+	}
+	cancel()
+
 	bookingService := service.NewBookingService(bookingRepository)
 	bookingHandler := handler.NewBookingHandler(bookingService)
 
 	r := chi.NewRouter()
 
 	customMiddleware.InitMiddleware()
+
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
-			w.Write([]byte("Booking Service OK"))
+			_, _ = w.Write([]byte("Booking Service OK"))
 		})
 
-		r.Group(func(r chi.Router) {
+		r.Route("/bookings", func(r chi.Router) {
 			r.Use(customMiddleware.AuthMiddleware)
 			r.Use(customMiddleware.ApiMiddleware)
 
-			r.Post("/", func(w http.ResponseWriter, r *http.Request) {
-				bookingHandler.GetBookingsByUserId(w, r)
-			})
-
-			r.Post("/create", func(w http.ResponseWriter, r *http.Request) {
-				bookingHandler.CreateBookingsByUserId(w, r)
-			})
+			r.Get("/", bookingHandler.GetBookingsByUserID)
+			r.Post("/", bookingHandler.CreateBooking)
+			r.Get("/{id}", bookingHandler.GetBookingByID)
+			r.Delete("/{id}", bookingHandler.DeleteBooking)
 		})
 	})
 
-	log.Fatal(http.ListenAndServe(":8083", r))
+	log.Fatal(http.ListenAndServe(":"+port, r))
 }
