@@ -11,33 +11,52 @@ This is the backend repository for the Minggat Dulu application, built with Go. 
 
 ```text
 minggat-dulu-backend/
-├── api/                  # OpenAPI/Swagger specs, Protocol Buffers, JSON schema files
-├── cmd/                  # Main applications for this project
-│   ├── booking/          # Entry point for the Booking Service
+├── api/                          # OpenAPI/Swagger specs, Protocol Buffers, JSON schema files
+├── cmd/                          # Main applications for this project
+│   ├── booking/                  # Entry point for the Booking Service
 │   │   └── main.go
-│   └── user/             # Entry point for the User Service
+│   └── user/                     # Entry point for the User Service
 │       └── main.go
-├── configs/              # Configuration file templates or default configs
-├── deployments/          # Deployment configurations (e.g., Dockerfiles, docker-compose)
-├── internal/             # Private application and library code
-│   ├── booking/          # Core logic for the Booking Service
-│   │   ├── handler/      # HTTP/gRPC handlers
-│   │   ├── model/        # Domain models/entities
-│   │   ├── repository/   # Database access layer
-│   │   └── service/      # Business logic layer
-│   ├── pkg/              # Internal packages shared across microservices
-│   │   ├── config/       # Shared configuration parsing logic
-│   │   ├── database/     # Shared database connections/utilities
-│   │   └── logger/       # Shared logging setup
-│   └── user/             # Core logic for the User Service
-│       ├── handler/
-│       ├── model/
-│       ├── repository/
-│       └── service/
-├── pkg/                  # Library code that is okay to use by external applications
-├── scripts/              # Scripts for build, install, analysis, DB migrations, etc.
-├── go.mod                # Go module definition
-└── go.sum                # Go dependencies checksums
+├── configs/                      # Configuration file templates or default configs
+├── deployments/                  # Deployment configurations (e.g., Dockerfiles, docker-compose)
+├── internal/                     # Private application and library code
+│   ├── booking/                  # Core logic for the Booking Service
+│   │   ├── handler/              # HTTP handlers
+│   │   │   └── booking_handler.go
+│   │   ├── model/                # Domain models/entities
+│   │   ├── repository/           # Database access layer
+│   │   │   └── booking_repository.go
+│   │   └── service/              # Business logic layer
+│   │       └── booking_service.go
+│   ├── pkg/                      # Internal packages shared across microservices
+│   │   ├── config/               # Shared environment & OAuth configuration loader
+│   │   │   └── config.go
+│   │   ├── database/             # Shared database client singletons
+│   │   │   ├── mongodb.go        # MongoDB connection setup
+│   │   │   └── redis.go          # Redis connection setup
+│   │   ├── logger/               # Shared logging setup
+│   │   └── middleware/           # Shared HTTP middleware (JWT auth & API key validation)
+│   │       └── middleware.go
+│   └── user/                     # Core logic for the User Service
+│       ├── handler/              # HTTP handlers
+│       │   ├── auth_handler.go
+│       │   └── user_handler.go
+│       ├── model/                # Domain & request/token models
+│       │   ├── token_model.go
+│       │   └── user_model.go
+│       ├── repository/           # MongoDB & Redis access layer
+│       │   ├── auth_repository.go
+│       │   └── user_repository.go
+│       └── service/              # Business logic layer
+│           ├── auth_service.go
+│           └── user_service.go
+├── pkg/                          # Library code that is okay to use by external applications
+├── scripts/                      # Scripts for build, install, analysis, DB migrations, etc.
+├── Dockerfile.user               # Multi-stage Docker build for the User Service (Cloud Run)
+├── cloudbuild.user.yaml          # Google Cloud Build CI/CD pipeline for the User Service
+├── go.mod                        # Go module definition
+├── go.sum                        # Go dependencies checksums
+└── README.md                     # Project documentation
 ```
 
 ## Running the Services

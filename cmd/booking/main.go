@@ -31,6 +31,7 @@ func main() {
 
 	r := chi.NewRouter()
 
+	customMiddleware.InitMiddleware()
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
